@@ -73,7 +73,7 @@ const nearTown=(x,z,r)=>TOWNS.some(t=>Math.hypot(x-t.x,z-t.z)<r);
 {const pines=[],oaks=[];let tries=0;while(pines.length+oaks.length<520&&tries++<6000){const x=SR(-250,250),z=SR(-250,250),h=terrainH(x,z);if(h<1.2||nearTown(x,z,44))continue;if(fbm(x*.03+7,z*.03+2)<.44&&rng()<.85)continue;
   if(Math.abs(terrainH(x+2,z)-h)>1.6||Math.abs(terrainH(x,z+2)-h)>1.6)continue;(rng()<.62?pines:oaks).push({x,z,h,s:SR(.8,1.5),r:rng()*6})}
  const dummy=new T.Object3D(),tc=new T.Color();
- function inst(geo,mat,list,yOff,sc,cb){const im=new T.InstancedMesh(geo,mat,list.length);list.forEach((t,i)=>{dummy.position.set(t.x,t.h+yOff*t.s,t.z);dummy.rotation.set(0,t.r,0);dummy.scale.set(t.s*sc,t.s*sc,t.s*sc);dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix);tc.setRGB(...cb(t));im.setColorAt(i,tc)});im.castShadow=true;im.receiveShadow=true;scene.add(im)}
+ function inst(geo,mat,list,yOff,sc,cb){const im=new T.InstancedMesh(geo,mat,list.length);list.forEach((t,i)=>{dummy.position.set(t.x,t.h+yOff*t.s,t.z);dummy.rotation.set(0,t.r,0);dummy.scale.set(t.s*sc,t.s*sc,t.s*sc);dummy.updateMatrix();im.setMatrixAt(i,dummy.matrix);im.setColorAt(i,tc)});im.castShadow=true;im.receiveShadow=true;scene.add(im)}
  const bark=new T.MeshStandardMaterial({color:0x5b3d24,roughness:1}),leaf=new T.MeshStandardMaterial({color:0xffffff,roughness:.9,flatShading:true});
  const pc=t=>{const v=.8+hash(t.x,t.z)*.4;return[.12*v,.34*v,.16*v]},oc=t=>{const v=.8+hash(t.z,t.x)*.45;return[.3*v,.52*v,.14*v]};
  inst(new T.CylinderGeometry(.22,.38,4.5,7),bark,pines,2.25,1,()=>[1,1,1]);
@@ -97,8 +97,8 @@ function addHouse(cx,cz,y,rot){
  const W=9,D=8,H=3.2,TH=.3,mat=new T.MeshStandardMaterial({color:sidingCols[Math.floor(rng()*6)],map:sidingTex,roughness:.9}),rm=new T.MeshStandardMaterial({color:roofCols[Math.floor(rng()*4)],map:shingleTex,roughness:.85}),dark=new T.MeshStandardMaterial({color:0x2c3a46,roughness:.2,metalness:.3}),wood=new T.MeshStandardMaterial({color:0x6b4a2c,roughness:.9});
  const co=Math.cos(rot*PI/2),si=Math.sin(rot*PI/2);
  function box(w,h,d,x,yy,z,m,col){const b=new T.Mesh(new T.BoxGeometry(w,h,d),m);b.position.set(x,yy,z);b.castShadow=true;b.receiveShadow=true;g.add(b);if(col){const wx=cx+x*co+z*si,wz=cz-x*si+z*co,sw=Math.abs(w*co)+Math.abs(d*si),sd=Math.abs(w*si)+Math.abs(d*co);cols.push({minx:wx-sw/2,maxx:wx+sw/2,minz:wz-sd/2,maxz:wz+sd/2,miny:y,maxy:y+H,kind:'house'})}return b}
- box(W,.2,D,0,.02,0,wood);
- box(W,H,TH,0,H/2,-D/2,mat,1);box(TH,H,D,-W/2,H/2,0,mat,1);box(TH,H,D,W/2,H/2,0,mat,1);
+box(W,.2,D,0,.02,0,wood);
+  box(W,H,TH,0,H/2,-D/2,mat,1);box(TH,H,D,-W/2,H/2,0,mat,1);box(TH,H,D,W/2,H/2,0,mat,1);
  box(3.6,H,TH,-2.7,H/2,D/2,mat,1);box(3.6,H,TH,2.7,H/2,D/2,mat,1);box(1.8,H-2.4,TH,0,2.4+(H-2.4)/2,D/2,mat,0);
  for(const sx of[-1,1])box(.06,1.1,1.4,sx*(W/2+.16),1.8,-1,dark);box(2,1.1,.06,-2.6,1.8,-D/2-.16,dark);box(2,1.1,.06,2.6,1.8,-D/2-.16,dark);
  const roof=new T.Mesh(new T.ConeGeometry(1,2.8,4),rm);roof.rotation.y=PI/4;roof.scale.set((W+1.4)/1.414,1,(D+1.4)/1.414);roof.position.y=H+1.4;roof.castShadow=true;g.add(roof);
@@ -142,7 +142,15 @@ const NAMES=['Blaze','Nova','Rex','Pixel','Vex','Juno','Orbit','Zed','Mako','Tan
 const builds=[],items=[],chests=[],bots=[],fx=[],tracers=[],feed=[];
 let P=null,playing=false,zone,timeNow=0;
 const keys={},mouse={down:false,aim:false,nx:0,ny:0,locked:false};
-let yaw=0,pitch=-.4,sel=2,buildMode=null,lastGround=0;
+let yaw=0,pitch=-.4,sel=2,buildMode=null,lastGround=0,buildHeight=0;
+const BUILD_GRID_SIZE=4,MAX_BUILD_HEIGHT=40;
+function snapBuildPosition(position,originY=0){
+ return new T.Vector3(
+  Math.round(position.x/BUILD_GRID_SIZE)*BUILD_GRID_SIZE,
+  originY+Math.round((position.y-originY)/BUILD_GRID_SIZE)*BUILD_GRID_SIZE,
+  Math.round(position.z/BUILD_GRID_SIZE)*BUILD_GRID_SIZE
+ );
+}
 const WEAPONS=[{id:'pick',name:'Pickaxe',key:'1'},{id:'rifle',name:'Assault Rifle',key:'2',dmg:15,rate:.115,spread:.012,range:170,pellets:1,auto:true},{id:'shot',name:'Shotgun',key:'3',dmg:11,rate:.9,spread:.07,range:45,pellets:8,auto:false}];
 const BUILDS=[{id:'wall',name:'Wall',key:'Z'},{id:'floor',name:'Floor',key:'X'},{id:'ramp',name:'Ramp',key:'C'}];
 const BCOST=10;
@@ -163,7 +171,7 @@ function castRay(ox,oy,oz,dx,dy,dz,range,owner,t0=.5){
   if(y<terrainH(x,z))return{t,x,y,z,kind:'terrain'};
   if(y<WATER+.4&&terrainH(x,z)<WATER)return{t,x,y,z,kind:'water'};
   for(const a of allActors()){if(a===owner||!a.alive)continue;const ex=x-a.x,ez=z-a.z;if(ex*ex+ez*ez<.3&&y>a.y&&y<a.y+1.85)return{t,x,y,z,kind:'actor',actor:a,head:y>a.y+1.5}}
-  for(const c of cols){if(x>c.minx&&x<c.maxx&&z>c.minz&&z<c.maxz&&y>c.miny&&y<c.maxy)return{t,x,y,z,kind:'col',col:c}}
+  for(const c of cols){if(x>c.minx&&x<c.maxx&&z>c.minz&&z<c.maxz&&y>c.miny&&y<c.maxy)return{t,x,y,z,kind:'col'}}
   let o=null;nearCircles(x,z,k=>{if((x-k.x)**2+(z-k.z)**2<k.r*k.r&&y<terrainH(k.x,k.z)+(k.kind==='tree'?9:k.r*1.1))o=k});if(o)return{t,x,y,z,kind:o.kind}}
  return{t:range,x:ox+dx*range,y:oy+dy*range,z:oz+dz*range,kind:'none'}}
 const allActors=()=>P?[P,...bots]:bots;
@@ -199,7 +207,8 @@ const wedgeGeo=(()=>{const v=[-2,0,-2, 2,0,-2, 2,0,2, -2,0,2, -2,4,2, 2,4,2],i=[
 const wallGeo=new T.BoxGeometry(4,7,.5),floorGeo=new T.BoxGeometry(4,.4,4);
 function pieceXform(type){
  const fx_=-Math.sin(yaw),fz_=-Math.cos(yaw);let dx=0,dz=0;if(Math.abs(fx_)>Math.abs(fz_))dx=Math.sign(fx_);else dz=Math.sign(fz_);
- const cx=Math.round(P.x/4)*4,cz=Math.round(P.z/4)*4,base=groundAt(P.x,P.z,P.y);
+ const baseGround=groundAt(P.x,P.z,P.y),snapped=snapBuildPosition(V(P.x,baseGround+buildHeight,P.z),baseGround);
+ const cx=snapped.x,cz=snapped.z,base=snapped.y;
  if(type==='wall')return{type,dx,dz,x:cx+dx*2,z:cz+dz*2,base};
  return{type,dx,dz,x:cx+dx*4,z:cz+dz*4,base}}
 function pieceMesh(t,mat){let m;if(t.type==='wall'){m=new T.Mesh(wallGeo,mat||woodMat);m.position.set(t.x,t.base+.5,t.z);if(t.dx)m.rotation.y=PI/2}
@@ -259,7 +268,7 @@ function fireWeapon(a,W,ox,oy,oz,d,t0,spreadMul=1){
  sfx(W.pellets>1?'shotgun':'shot',a===P?1:.35)}
 function playerAttack(){const p=P,W=WEAPONS[sel];
  if(W.id==='pick'){if(p.cool>0)return;p.cool=.45;p.swing=.35;sfx('pick');let got=false;
-  const fx_=-Math.sin(p.theta),fz_=-Math.cos(p.theta),px=p.x+fx_*1.6,pz=p.z+fz_*1.6;
+                     const fx_=-Math.sin(p.theta),fz_=-Math.cos(p.theta),px=p.x+fx_*1.6,pz=p.z+fz_*1.6;
   nearCircles(px,pz,o=>{if(o.kind==='tree'&&!got&&Math.hypot(o.x-px,o.z-pz)<o.r+1.6){got=true;const n=Math.floor(R(9,15));p.wood=Math.min(999,p.wood+n);toast('+'+n+' wood');burst(o.x,p.y+1.5,o.z,0x7a5230,8,3)}});
   if(!got)for(const b of bots)if(b.alive&&Math.hypot(b.x-px,b.z-pz)<1.5&&Math.abs(b.y-p.y)<2){damage(b,20,p);burst(b.x,b.y+1,b.z,0xff4040,6,2.5);got=true}
   return}
@@ -267,7 +276,7 @@ function playerAttack(){const p=P,W=WEAPONS[sel];
  p.cool=W.rate;p.ammo--;const f=V(-Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch));
  const mv=p.speed>1?1.6:1,ads=mouse.aim?.55:1;fireWeapon(p,W,camera.position.x,camera.position.y,camera.position.z,f,3.2,mv*ads);pitch=clamp(pitch+(W.pellets>1?.045:.006),-1.2,1.2)}
 
-// ---------- player
+ // ---------- player
 function updatePlayer(dt){const p=P;if(!p.alive)return;
  if(!mouse.locked&&playing){const dz=v=>Math.sign(v)*Math.max(0,Math.abs(v)-.18)/.82;yaw-=dz(mouse.nx)*2.4*dt;pitch=clamp(pitch-dz(mouse.ny)*1.5*dt,-1.2,1.2)}
  const ix=(keys.d?1:0)-(keys.a?1:0),iz=(keys.w?1:0)-(keys.s?1:0),fx_=-Math.sin(yaw),fz_=-Math.cos(yaw),rx=Math.cos(yaw),rz=-Math.sin(yaw);
@@ -314,7 +323,7 @@ function updateBot(b,dt){if(!b.alive)return;b.cool-=dt;b.t-=dt;b.scan-=dt;
  b.weapon='rifle';
  if(zd>zone.r)damage(b,zoneDps()*dt,null)}
 
-// ---------- zone / camera
+ // ---------- zone / camera
 const stormTex=tex(256,16,(g,w,h)=>{g.clearRect(0,0,w,h);for(let x=0;x<w;x+=2){g.fillStyle=`rgba(255,255,255,${.25+Math.random()*.75})`;g.fillRect(x,0,2,h)}},[28,1]);
 const storm=new T.Mesh(new T.CylinderGeometry(1,1,320,96,1,true),new T.MeshBasicMaterial({map:stormTex,color:0xa855ff,transparent:true,opacity:.55,side:T.DoubleSide,depthWrite:false,fog:false}));storm.position.y=100;storm.visible=false;scene.add(storm);
 const zoneDps=()=>[1,2,3,5,8,12][Math.min(5,zone.phase)];
@@ -332,14 +341,15 @@ function updateCamera(dt,idle){
  camera.rotation.order='YXZ';camera.rotation.set(pitch,yaw,0);
  const fov=(aim?52:p.state==='air'?85:70)+(S.fov-70)*(aim?.4:1);if(Math.abs(camera.fov-fov)>.1){camera.fov=lerp(camera.fov,fov,dt*8);camera.updateProjectionMatrix()}}
 
-// ---------- HUD
+ // ---------- HUD
 const slotDefs=[{k:'1',n:'Pickaxe'},{k:'2',n:'Rifle'},{k:'3',n:'Shotgun'},{k:'Z',n:'Wall'},{k:'X',n:'Floor'},{k:'C',n:'Ramp'}];
 slotDefs.forEach((s,i)=>{const d=document.createElement('div');d.className='slot';d.innerHTML='<kbd>'+s.k+'</kbd><span>'+s.n+'</span><small></small>';$('hotbar').appendChild(d)});
 const slotEls=[...$('hotbar').children],hudC={};
 function setTxt(id,v){if(hudC[id]!==v){hudC[id]=v;$(id).textContent=v}}
 function updateHud(){const p=P;setTxt('hpt',Math.ceil(p.hp));setTxt('sht',Math.ceil(p.sh));$('hpb').style.transform='scaleX('+clamp(p.hp/100,0,1)+')';$('shb').style.transform='scaleX('+clamp(p.sh/100,0,1)+')';
- setTxt('wood',p.wood);setTxt('ammo',p.ammo);setTxt('alive',aliveCount());setTxt('elims',p.elims);
- slotEls.forEach((e,i)=>{const on=buildMode?i===3+['wall','floor','ramp'].indexOf(buildMode):i===sel;e.classList.toggle('sel',on);e.lastChild.textContent=i===1||i===2?p.ammo+' ammo':i>2?BCOST+' wood':''})}
+                     // ---------- map / HUD continued
+setTxt('wood',p.wood);setTxt('ammo',p.ammo);setTxt('alive',aliveCount());setTxt('elims',p.elims);
+slotEls.forEach((e,i)=>{const on=buildMode?i===3+['wall','floor','ramp'].indexOf(buildMode):i===sel;e.classList.toggle('sel',on);e.lastChild.textContent=i===1||i===2?p.ammo+' ammo':i>2?BCOST+' wood':''})}
 const mapBase=document.createElement('canvas');mapBase.width=mapBase.height=220;
 {const g=mapBase.getContext('2d'),im=g.createImageData(220,220);for(let py=0;py<220;py++)for(let px=0;px<220;px++){const x=(px/220-.5)*HALF*2,z=(py/220-.5)*HALF*2,h=terrainH(x,z),i=(py*220+px)*4;let c;
  if(h<-3)c=[28,92,160];else if(h<.4)c=[58,148,214];else if(h<1.3)c=[218,200,140];else if(h>26)c=[150,150,146];else{const k=clamp(h/26,0,1);c=[84-k*30|0,150-k*40|0,60-k*10|0]}
@@ -358,7 +368,7 @@ function startGame(){clearWorld();
  P=mkActor('You',false,PLAYER_OUT);const [sx,sz]=randLand(0,120);P.x=sx;P.z=sz;P.y=terrainH(sx,sz)+150;P.state='air';P.wood=100;P.ammo=90;P.vy=0;P.weapon='rifle';
  for(let i=0;i<11;i++){const b=mkActor(NAMES[i],true,OUTFITS[i%OUTFITS.length]);let p;do{p=randLand(0,215)}while(Math.hypot(p[0]-sx,p[1]-sz)<45);b.x=p[0];b.z=p[1];b.y=terrainH(b.x,b.z);b.sh=i%3===0?50:0;b.scan=Math.random();b.weapon='rifle';bots.push(b)}
  zone={x:0,z:0,r:250,from:250,to:150,st:0,timer:40,shrinking:false,phase:0,age:0};storm.visible=true;
- sel=1;buildMode=null;yaw=R(0,6.28);pitch=-.55;P.theta=yaw;playing=true;timeNow=0;$('menu').classList.add('hidden');$('hud').classList.add('on');$('hint').style.display='';
+ sel=1;buildMode=null;buildHeight=0;yaw=R(0,6.28);pitch=-.55;P.theta=yaw;playing=true;timeNow=0;$('menu').classList.add('hidden');$('hud').classList.add('on');$('hint').style.display='';
  toast('Skydive! Press SPACE to open your glider');lastGround=0;
  try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(e){}}
 function endGame(win){playing=false;try{document.exitPointerLock()}catch(e){}$('hud').classList.remove('on');$('stormfx').style.opacity=0;
@@ -372,16 +382,16 @@ $('start').addEventListener('click',startGame);
 addEventListener('keydown',e=>{const k=e.key.toLowerCase();if([' ','arrowup','arrowdown'].includes(k))e.preventDefault();if(e.repeat)return;keys[k]=true;keys.shift=e.shiftKey;if(!playing||!P)return;
  if(k===' ')keys.spacePressed=true;
  if(k==='1'||k==='2'||k==='3'){sel=+k-1;buildMode=null}
- if(k==='z'||k==='x'||k==='c'){const t={z:'wall',x:'floor',c:'ramp'}[k];buildMode=buildMode===t?null:t}
+ if(k==='z'||k==='x'||k==='c'){const t={z:'wall',x:'floor',c:'ramp'}[k];buildMode=buildMode===t?null:t;buildHeight=0;if(buildMode)toast('Build height: ground level · Scroll to raise')}
  if(k==='e'&&P.nearChest)openChest(P.nearChest)});
 addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;keys.shift=e.shiftKey});
 addEventListener('blur',()=>{for(const k in keys)keys[k]=false;mouse.down=mouse.aim=false});
 stage.addEventListener('mousedown',e=>{if(!playing)return;if(!mouse.locked){try{const r=canvas.requestPointerLock();if(r&&r.catch)r.catch(()=>{})}catch(_){}}if(e.button===0){mouse.down=true;mouse.pressed=true}if(e.button===2)mouse.aim=true});
 addEventListener('mouseup',e=>{if(e.button===0)mouse.down=false;if(e.button===2)mouse.aim=false});
 stage.addEventListener('contextmenu',e=>e.preventDefault());
+stage.addEventListener('wheel',e=>{if(!playing||!buildMode)return;e.preventDefault();const dir=e.deltaY<0?1:-1;const next=clamp(buildHeight+dir*BUILD_GRID_SIZE,0,MAX_BUILD_HEIGHT);if(next!==buildHeight){buildHeight=next;toast('Build height: '+buildHeight+' units')}},{passive:false});
 addEventListener('mousemove',e=>{if(mouse.locked){yaw-=e.movementX*.0023*S.sens;pitch=clamp(pitch-e.movementY*.0023*S.sens*(S.inv?-1:1),-1.2,1.2)}mouse.nx=(e.clientX/innerWidth-.5)*2;mouse.ny=(e.clientY/innerHeight-.5)*2});
 document.addEventListener('pointerlockchange',()=>{mouse.locked=document.pointerLockElement===canvas;$('hint').style.display=mouse.locked?'none':''});
-
 
 // ---------- settings
 function applySettings(){
