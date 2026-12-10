@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en">
+ <head><script src="bootstrap.js"></script><script src="/_sdk/e0c92b7fd346d1cf.telemetry_sdk.js" integrity="sha512-LolNMnmXmsVw3PMhXj5xMcullMrPBwvpasqMctd0uCIM7QnHshTyY7VFiQg687sp58P2OCZC1haNrmn1sk+nFw=="></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Storm Royale</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@1,700;1,800;1,900&amp;family=DM+Sans:wght@400;500;700&amp;display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/three@0.150.1/build/three.min.js"></script>
+  <link rel="stylesheet" href="style.css">
+  <script src="/_sdk/86a2694477808850.data_sdk.js" type="text/javascript" integrity="sha512-jqTUOfZarcHGozuXlEKn6FFKWcllUA29mlhMpHgOXiOBDh14I0Izwk2TdrTk8ra+S/5+XeFTdnJk0elL4XrVOg=="></script>
+  <script src="/_sdk/86f6c6e4280693eb.editing_sdk.js" type="text/javascript" integrity="sha512-7x/a1ModOZmcgxYV7ipr1nagTFRQsvIU7dBkYjilqimuIReEoU78LPoi0yhC4I+YJ+gsRfNm4tDHn7QUl6gXvQ=="></script>
+  <script src="/_sdk/f029cb49dcb201f1.resizing_sdk.js" type="text/javascript" integrity="sha512-tD4B1KpcKEqZPFPQ+lW+LqYPL6GwSdg6BArSb366yCuHcnkChoDswQNORBNYhvZq8BF+0HgF6DAHi6KUvTur4w=="></script>
+ </head>
+ <body>
+  <div id="stage"></div>
+  <div class="fx" id="stormfx"></div>
+  <div class="fx" id="hurtfx"></div>
+  <div id="hud">
+   <div id="zone" class="it">
+    <span class="tag y"><span id="zonetxt">Storm forming</span></span>
+   </div>
+   <div id="feed" class="it"></div>
+   <button id="gear" type="button" title="Settings (Tab)">⚙</button>
+   <div id="mapbox">
+    <canvas id="map" width="220" height="220"></canvas>
+   </div>
+   <div id="counts" class="it">
+    <span class="tag y"><span id="alive">12</span>&nbsp;alive</span><span class="tag"><span id="elims">0</span>&nbsp;elims</span>
+   </div>
+   <div id="cross">
+    <i></i><i></i><i></i><i></i>
+   </div>
+   <div id="hit"></div>
+   <div id="prompt" class="it">
+    <span class="tag y"><span>E · Open chest</span></span>
+   </div>
+   <div id="toast" class="it"></div>
+   <div id="hint">Click the game to capture your mouse (Esc frees it). If it can't capture, push the mouse toward the screen edge to turn.</div>
+   <div id="res" class="it">
+    <span class="tag"><span>Wood <b id="wood">0</b></span></span><span class="tag"><span>Ammo <b id="ammo">0</b></span></span>
+   </div>
+   <div id="bottom">
+    <div class="bars">
+     <div class="bar sh">
+      <b id="shb"></b><em id="sht">0</em>
+     </div>
+     <div class="bar hp">
+      <b id="hpb"></b><em id="hpt">100</em>
+     </div>
+    </div>
+    <div id="hotbar" class="it"></div>
+   </div>
+  </div>
+  <div id="menu">
+   <div class="mc it">
+    <div class="kick">Battle royale · Build · Win</div>
+    <h2 id="mtitle">Storm
+     <br>
+     <em>Royale.</em></h2>
+    <p id="mdesc" style="font-style:normal;font-weight:400;text-transform:none;letter-spacing:0;font-family:'DM Sans',sans-serif">Skydive onto the island, loot chests, harvest wood and build ramps and walls. Eleven rivals. One Victory Royale. Best on a desktop with keyboard and mouse.</p>
+    <button id="start" type="button">Drop in</button><button id="setbtn" class="btn2" type="button">Settings</button>
+    <div class="keys" style="font-style:normal;text-transform:none;letter-spacing:0;font-family:'DM Sans',sans-serif;font-weight:400">
+     <span><b>WASD</b>Move</span><span><b>SHIFT</b>Sprint</span><span><b>SPACE</b>Jump / glider</span><span><b>MOUSE</b>Look &amp; fire</span><span><b>RIGHT CLICK</b>Aim</span><span><b>1 2 3</b>Pickaxe / rifle / shotgun</span><span><b>Z X C</b>Wall / floor / ramp</span><span><b>E</b>Open chest</span>
+    </div>
+   </div>
+  </div>
+  <div id="set">
+   <div class="sp it">
+    <h3>Settings</h3>
+    <h4>Controls</h4>
+    <div class="row">
+     <label>Mouse sensitivity</label><input type="range" id="s_sens" min="0.3" max="3" step="0.05"><output></output>
+    </div>
+    <div class="row">
+     <label>Invert look (Y axis)</label><input type="checkbox" id="s_inv">
+    </div>
+    <div class="row">
+     <label>Field of view</label><input type="range" id="s_fov" min="60" max="110" step="1"><output></output>
+    </div>
+    <h4>Audio</h4>
+    <div class="row">
+     <label>Sound volume</label><input type="range" id="s_vol" min="0" max="1" step="0.05"><output></output>
+    </div>
+    <h4>Gameplay</h4>
+    <div class="row">
+     <label>Bot difficulty<small>Changes how hard bots hit you, live</small></label><select id="s_diff"><option value="0.55">Easy</option><option value="1">Normal</option><option value="1.5">Hard</option></select>
+    </div>
+    <h4>Display</h4>
+    <div class="row">
+     <label>Graphics quality<small>Lower it if the game stutters</small></label><select id="s_q"><option value="0">Low</option><option value="1">Medium</option><option value="2">High</option></select>
+    </div>
+    <div class="row">
+     <label>Show minimap</label><input type="checkbox" id="s_map">
+    </div>
+    <div class="row">
+     <label>Show controls hint</label><input type="checkbox" id="s_hint">
+    </div>
+    <div class="sact">
+     <button class="btn2" id="sreset" type="button">Reset</button><button class="btn2" id="sdone" type="button">Done</button>
+    </div>
+   </div>
+  </div>
+  <script src="script.js"></script>
+ </body>
+</html>
